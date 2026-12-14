@@ -131,6 +131,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.nudge.edge.data.SettingsRepository
 import com.nudge.edge.model.BezelEdge
 import com.nudge.edge.model.CustomMode
+import com.nudge.edge.model.ModeShortcut
+import com.nudge.edge.model.effectiveShortcut
 import com.nudge.edge.model.DndModeType
 import com.nudge.edge.model.HardwareKeyTrigger
 import com.nudge.edge.model.HardwareTrigger
@@ -2021,6 +2023,7 @@ private fun EditCustomModeDialog(
     var userManuallyEditedKeyword by remember { mutableStateOf(isEdit) }
     var selectedColor by remember { mutableLongStateOf(mode?.colorHex ?: NudgeIcons.ACCENT_COLORS.first()) }
     var selectedIconKey by remember { mutableStateOf(mode?.iconKey ?: "Notifications") }
+    var selectedShortcut by remember { mutableStateOf(mode?.effectiveShortcut() ?: ModeShortcut.NONE) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2062,6 +2065,14 @@ private fun EditCustomModeDialog(
                     placeholder = { Text("e.g. NUDGE_MODE_WORK") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
+                )
+
+                ModeShortcutSelector(
+                    selected = selectedShortcut,
+                    onSelected = { shortcut ->
+                        selectedShortcut = shortcut
+                        shortcut.iconKey?.let { selectedIconKey = it }
+                    }
                 )
 
                 Text(
@@ -2163,8 +2174,9 @@ private fun EditCustomModeDialog(
                             notificationKeyword = finalKeyword,
                             iconKey = selectedIconKey,
                             colorHex = selectedColor,
-                            dndMode = "UNCHANGED",
-                            ringerMode = "UNCHANGED"
+                            dndMode = mode?.dndMode ?: "UNCHANGED",
+                            ringerMode = mode?.ringerMode ?: "UNCHANGED",
+                            actionId = selectedShortcut.id
                         )
                     )
                 },
@@ -2179,6 +2191,114 @@ private fun EditCustomModeDialog(
             }
         }
     )
+}
+
+/** Slider: pick a built-in shortcut for an Actions Panel mode. Same look as HardwareTriggerSelector. */
+@Composable
+private fun ModeShortcutSelector(
+    selected: ModeShortcut,
+    onSelected: (ModeShortcut) -> Unit
+) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "Shortcut",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showDialog = true },
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = selected.displayName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Runs by itself when this mode is picked",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = {
+                Text("Shortcut", fontWeight = FontWeight.Bold)
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ModeShortcut.entries.forEach { shortcut ->
+                        val isSelected = selected == shortcut
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onSelected(shortcut)
+                                    showDialog = false
+                                },
+                            shape = CircleShape,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = shortcut.displayName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                )
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Selected",
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
 }
 
 @Composable

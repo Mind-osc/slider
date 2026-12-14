@@ -18,5 +18,4 @@ https://github.com/Mind-osc/slider/releases/download/latest/Slider.apk
 - Package: `com.mindosc.slider` (εγκαθίσταται δίπλα στο Nudge)
 - Νέο εικονίδιο
 - Τα «Nudges» (κουμπάκια στην άκρη της οθόνης) λέγονται **Edge Tabs**
-- Στο Actions Panel, ένα mode με εικονίδιο **Flashlight** ανάβει/σβήνει τον φακό κατευθείαν
-- Στο Actions Panel, το εικονίδιο του mode εκτελεί ενέργεια: Flashlight=φακός, Camera=κάμερα, Video Camera=βίντεο, Auto Rotate=περιστροφή, Lock=κλείδωμα, Music Note=play/pause, Microphone=φωνητικός βοηθός, Calculator/Calendar/Gallery=άνοιγμα εφαρμογής, Timer/Stopwatch/Alarm=ξυπνητήρι, Wi-Fi/NFC/Bluetooth/Location/Hotspot/Cast/Dark Mode/Battery Saver=άνοιγμα ρύθμισης
+- Στο Actions Panel κάθε mode έχει **Shortcut** (Silent, Flashlight, Camera, Screenshot, Lock κ.λπ.) που τρέχει μόνο του, χωρίς Routines

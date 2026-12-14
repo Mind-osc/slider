@@ -103,7 +103,9 @@ data class CustomMode(
     val iconKey: String,
     val colorHex: Long,
     val dndMode: String = "UNCHANGED",
-    val ringerMode: String = "UNCHANGED"
+    val ringerMode: String = "UNCHANGED",
+    /** Slider: built-in shortcut run when this mode is picked ("" = none) */
+    val actionId: String = ""
 ) {
     val keyword: String get() = notificationKeyword
     val name: String get() = label
@@ -168,6 +170,7 @@ fun serializeCustomModes(modes: List<CustomMode>): String {
         obj.put("colorHex", m.colorHex)
         obj.put("dndMode", m.dndMode)
         obj.put("ringerMode", m.ringerMode)
+        obj.put("actionId", m.actionId)
         array.put(obj)
     }
     return array.toString()
@@ -188,7 +191,8 @@ fun deserializeCustomModes(json: String?): List<CustomMode> {
                     iconKey = obj.optString("iconKey", "Notifications"),
                     colorHex = obj.optLong("colorHex", 0xFFFFFFFFL),
                     dndMode = obj.optString("dndMode", "UNCHANGED"),
-                    ringerMode = obj.optString("ringerMode", "UNCHANGED")
+                    ringerMode = obj.optString("ringerMode", "UNCHANGED"),
+                    actionId = obj.optString("actionId", "")
                 )
             )
         }
@@ -655,4 +659,51 @@ data class NudgeSettings(
             return clampFraction(currentFraction + deltaFraction)
         }
     }
+}
+
+/** Slider: shortcuts an Actions Panel mode can run by itself (no Routines needed). */
+enum class ModeShortcut(val id: String, val displayName: String, val iconKey: String?) {
+    NONE("none", "None (keyword / Routines only)", null),
+    SILENT("silent", "Silent", "NotificationsOff"),
+    VIBRATE("vibrate", "Vibrate", "Vibration"),
+    SOUND("sound", "Sound", "Notifications"),
+    DND("dnd", "Do Not Disturb On / Off", "DoNotDisturbOn"),
+    FLASHLIGHT("flashlight", "Flashlight", "FlashlightOn"),
+    CAMERA("camera", "Camera", "CameraAlt"),
+    VIDEO("video", "Video Camera", "Videocam"),
+    SCREENSHOT("screenshot", "Screenshot", null),
+    LOCK("lock", "Lock Screen", "Lock"),
+    POWER_MENU("power_menu", "Power Menu", null),
+    NOTIFICATIONS("notifications", "Notifications", null),
+    QUICK_PANEL("quick_panel", "Quick Panel", null),
+    AUTO_ROTATE("auto_rotate", "Auto-Rotate On / Off", "ScreenRotation"),
+    PLAY_PAUSE("play_pause", "Play / Pause", "MusicNote"),
+    NEXT_TRACK("next_track", "Next Track", null),
+    PREVIOUS_TRACK("previous_track", "Previous Track", null),
+    ASSISTANT("assistant", "Voice Assistant", "Mic"),
+    HOME("home", "Home", null),
+    BACK("back", "Back", null),
+    RECENTS("recents", "Recent Apps", null),
+    CALCULATOR("calculator", "Calculator", "Calculate"),
+    CALENDAR("calendar", "Calendar", "CalendarToday"),
+    GALLERY("gallery", "Gallery", "PhotoLibrary"),
+    CLOCK("clock", "Clock / Alarms", "AccessAlarm"),
+    WIFI("wifi", "Wi-Fi Panel", "Wifi"),
+    BLUETOOTH("bluetooth", "Bluetooth Settings", "Bluetooth"),
+    NFC("nfc", "NFC Panel", "Nfc"),
+    LOCATION("location", "Location Settings", "LocationOn"),
+    HOTSPOT("hotspot", "Hotspot Settings", "WifiTethering"),
+    BATTERY_SAVER("battery_saver", "Battery Saver Settings", "BatterySaver"),
+    DISPLAY("display", "Display / Dark Mode Settings", "DarkMode");
+
+    companion object {
+        fun fromId(id: String?): ModeShortcut = entries.firstOrNull { it.id == id } ?: NONE
+    }
+}
+
+/** Slider: the shortcut this mode runs. Old modes without one use their icon (e.g. Flashlight). */
+fun CustomMode.effectiveShortcut(): ModeShortcut {
+    if (actionId.isNotBlank()) return ModeShortcut.fromId(actionId)
+    val iconOnly = setOf(ModeShortcut.SOUND, ModeShortcut.SILENT, ModeShortcut.VIBRATE, ModeShortcut.LOCK)
+    return ModeShortcut.entries.firstOrNull { it.iconKey != null && it.iconKey == iconKey && it !in iconOnly } ?: ModeShortcut.NONE
 }

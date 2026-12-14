@@ -110,6 +110,8 @@ import com.nudge.edge.model.PersistentNudge
 import com.nudge.edge.model.PersistentNudgeAction
 import com.nudge.edge.model.PreviewTarget
 import com.nudge.edge.model.ScreenEdge
+import com.nudge.edge.model.ModeShortcut
+import com.nudge.edge.model.effectiveShortcut
 import com.nudge.edge.model.TriggerSource
 import com.nudge.edge.model.toScreenEdge
 import com.nudge.edge.ui.components.ActionsPanelOverlay
@@ -2396,6 +2398,7 @@ class NudgeAccessibilityService : AccessibilityService() {
         val modes = settings.customModes.ifEmpty { DEFAULT_CUSTOM_MODES }
         val initialModeId = detectCurrentCustomMode(modes)
         modesSelectedModeId.value = initialModeId
+        modesUserPicked = false
         modesActive.value = true
         modesView?.visibility = View.VISIBLE
         dismissOverlappingEdgePops()
@@ -2435,6 +2438,7 @@ class NudgeAccessibilityService : AccessibilityService() {
             (currentIdx + 1) % modes.size
         }
         modesSelectedModeId.value = modes[nextIdx].id
+        modesUserPicked = true
         actionsWheelStep.tryEmit(if (up) -1 else 1)
         val settings = effectiveSettingsState.value
         resetModesTimeout(settings.modesTimeoutMs)
@@ -2451,6 +2455,9 @@ class NudgeAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** Slider: true once the user picks a mode while the panel is open */
+    private var modesUserPicked = false
+
     private fun lockInCurrentMode() {
         val settings = effectiveSettingsState.value
         val modes = settings.customModes.ifEmpty { DEFAULT_CUSTOM_MODES }
@@ -2464,8 +2471,14 @@ class NudgeAccessibilityService : AccessibilityService() {
             applyCustomModePreset(mode)
         }
 
-        // Slider: some mode icons run a real action directly (no Routine needed)
-        runModeIconAction(mode.iconKey)
+        // Slider: run the mode's shortcut (only if the user picked a mode in this session)
+        if (modesUserPicked) {
+            modesUserPicked = false
+            serviceScope.launch {
+                delay(250L)
+                runModeShortcut(mode)
+            }
+        }
 
         val broadcastIntent = Intent("com.nudge.edge.MODE_CHANGED").apply {
             putExtra("mode", mode.keyword)
@@ -2501,33 +2514,53 @@ class NudgeAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Slider: icon of an Actions Panel mode -> direct action. */
-    private fun runModeIconAction(iconKey: String) {
+    /** Slider: run the mode's shortcut. Unset (old modes) falls back to the icon. */
+    private fun runModeShortcut(mode: CustomMode) {
+        val shortcut = mode.effectiveShortcut()
+        if (shortcut == ModeShortcut.NONE) return
         fun open(intent: Intent) {
             runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 .onFailure { Toast.makeText(this, "Slider: δεν βρέθηκε εφαρμογή", Toast.LENGTH_SHORT).show() }
         }
         fun app(category: String) = open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category))
-        when (iconKey) {
-            "FlashlightOn" -> toggleFlashlight()
-            "CameraAlt" -> executePersistentNudgeAction(PersistentNudgeAction.OPEN_CAMERA, ScreenEdge.RIGHT)
-            "Videocam" -> open(Intent(android.provider.MediaStore.INTENT_ACTION_VIDEO_CAMERA))
-            "ScreenRotation" -> executePersistentNudgeAction(PersistentNudgeAction.TOGGLE_AUTO_ROTATE, ScreenEdge.RIGHT)
-            "Lock" -> executePersistentNudgeAction(PersistentNudgeAction.LOCK_SCREEN, ScreenEdge.RIGHT)
-            "MusicNote" -> executePersistentNudgeAction(PersistentNudgeAction.MEDIA_PLAY_PAUSE, ScreenEdge.RIGHT)
-            "Mic" -> executePersistentNudgeAction(PersistentNudgeAction.VOICE_ASSISTANT, ScreenEdge.RIGHT)
-            "Calculate" -> app(Intent.CATEGORY_APP_CALCULATOR)
-            "CalendarToday" -> app(Intent.CATEGORY_APP_CALENDAR)
-            "PhotoLibrary" -> app(Intent.CATEGORY_APP_GALLERY)
-            "Timer", "AvTimer", "AccessAlarm" -> open(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))
-            "Wifi", "WifiOff" -> open(Intent(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS))
-            "Nfc" -> open(Intent(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Settings.Panel.ACTION_NFC else Settings.ACTION_NFC_SETTINGS))
-            "Bluetooth" -> open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-            "LocationOn" -> open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-            "WifiTethering" -> open(Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"))
-            "Cast" -> open(Intent(Settings.ACTION_CAST_SETTINGS))
-            "DarkMode", "LightMode" -> open(Intent(Settings.ACTION_DISPLAY_SETTINGS))
-            "BatterySaver" -> open(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
+        fun act(a: PersistentNudgeAction) = executePersistentNudgeAction(a, ScreenEdge.RIGHT)
+        val q = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        when (shortcut) {
+            ModeShortcut.NONE -> {}
+            ModeShortcut.SILENT -> applyRingerMode(AudioManager.RINGER_MODE_SILENT)
+            ModeShortcut.VIBRATE -> applyRingerMode(AudioManager.RINGER_MODE_VIBRATE)
+            ModeShortcut.SOUND -> applyRingerMode(AudioManager.RINGER_MODE_NORMAL)
+            ModeShortcut.DND -> {
+                val target = !DndController.isDndActive(notificationManager, this)
+                serviceScope.launch { dndController.setDndState(target, effectiveSettingsState.value.useShizukuForDnd) }
+            }
+            ModeShortcut.FLASHLIGHT -> toggleFlashlight()
+            ModeShortcut.CAMERA -> act(PersistentNudgeAction.OPEN_CAMERA)
+            ModeShortcut.VIDEO -> open(Intent(MediaStore.INTENT_ACTION_VIDEO_CAMERA))
+            ModeShortcut.SCREENSHOT -> act(PersistentNudgeAction.TAKE_SCREENSHOT)
+            ModeShortcut.LOCK -> act(PersistentNudgeAction.LOCK_SCREEN)
+            ModeShortcut.POWER_MENU -> act(PersistentNudgeAction.POWER_MENU)
+            ModeShortcut.NOTIFICATIONS -> act(PersistentNudgeAction.NOTIFICATIONS)
+            ModeShortcut.QUICK_PANEL -> act(PersistentNudgeAction.QUICK_PANEL)
+            ModeShortcut.AUTO_ROTATE -> act(PersistentNudgeAction.TOGGLE_AUTO_ROTATE)
+            ModeShortcut.PLAY_PAUSE -> act(PersistentNudgeAction.MEDIA_PLAY_PAUSE)
+            ModeShortcut.NEXT_TRACK -> act(PersistentNudgeAction.MEDIA_NEXT)
+            ModeShortcut.PREVIOUS_TRACK -> act(PersistentNudgeAction.MEDIA_PREVIOUS)
+            ModeShortcut.ASSISTANT -> act(PersistentNudgeAction.VOICE_ASSISTANT)
+            ModeShortcut.HOME -> act(PersistentNudgeAction.HOME)
+            ModeShortcut.BACK -> act(PersistentNudgeAction.BACK)
+            ModeShortcut.RECENTS -> act(PersistentNudgeAction.RECENTS)
+            ModeShortcut.CALCULATOR -> app(Intent.CATEGORY_APP_CALCULATOR)
+            ModeShortcut.CALENDAR -> app(Intent.CATEGORY_APP_CALENDAR)
+            ModeShortcut.GALLERY -> app(Intent.CATEGORY_APP_GALLERY)
+            ModeShortcut.CLOCK -> open(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))
+            ModeShortcut.WIFI -> open(Intent(if (q) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS))
+            ModeShortcut.BLUETOOTH -> open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            ModeShortcut.NFC -> open(Intent(if (q) Settings.Panel.ACTION_NFC else Settings.ACTION_NFC_SETTINGS))
+            ModeShortcut.LOCATION -> open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            ModeShortcut.HOTSPOT -> open(Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"))
+            ModeShortcut.BATTERY_SAVER -> open(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
+            ModeShortcut.DISPLAY -> open(Intent(Settings.ACTION_DISPLAY_SETTINGS))
         }
     }
 
@@ -4381,6 +4414,7 @@ class NudgeAccessibilityService : AccessibilityService() {
                 isVisible = visible,
                 onModeSelected = { mode ->
                     modesSelectedModeId.value = mode.id
+                    modesUserPicked = true
                     resetModesTimeout(latestSettings.modesTimeoutMs)
                 },
                 onPauseAutoHideTimer = { pauseActionsAutoHideTimer() },
