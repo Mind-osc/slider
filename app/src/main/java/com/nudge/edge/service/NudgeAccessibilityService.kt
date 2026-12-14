@@ -2204,11 +2204,27 @@ class NudgeAccessibilityService : AccessibilityService() {
         }
     }
 
+    /**
+     * Slider: switching to Silent needs "Do Not Disturb access". Without it Android
+     * ignores the change, so tell the user and open the permission screen.
+     */
+    private fun applyRingerMode(target: Int): Boolean {
+        val ok = runCatching { audioManager.ringerMode = target }.isSuccess &&
+            audioManager.ringerMode == target
+        if (ok) return true
+        val nm = getSystemService(NotificationManager::class.java)
+        if (nm != null && !nm.isNotificationPolicyAccessGranted) {
+            Toast.makeText(this, "Slider: δώσε πρόσβαση στο «Μην ενοχλείτε» για το Αθόρυβο", Toast.LENGTH_LONG).show()
+            runCatching {
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+        return false
+    }
+
     private fun setRingerMode(targetRinger: Int) {
         val settings = effectiveSettingsState.value
-        runCatching {
-            audioManager.ringerMode = targetRinger
-        }
+        if (!applyRingerMode(targetRinger)) return
         ringerModeState.value = targetRinger
         dndState.value = (targetRinger != AudioManager.RINGER_MODE_NORMAL)
         showDndOverlay(settings.dndTimeoutMs)
@@ -2223,9 +2239,7 @@ class NudgeAccessibilityService : AccessibilityService() {
         when (activeMode) {
             DndModeType.SILENT_RING -> {
                 val targetRinger = if (active) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_NORMAL
-                runCatching {
-                    audioManager.ringerMode = targetRinger
-                }
+                if (!applyRingerMode(targetRinger)) return
                 ringerModeState.value = targetRinger
             }
             DndModeType.DND_ON_OFF -> {
@@ -2260,9 +2274,7 @@ class NudgeAccessibilityService : AccessibilityService() {
                 } else {
                     enabledModes.first()
                 }
-                runCatching {
-                    audioManager.ringerMode = nextRinger
-                }
+                if (!applyRingerMode(nextRinger)) return
                 ringerModeState.value = nextRinger
                 nextRinger != AudioManager.RINGER_MODE_NORMAL
             }
@@ -2489,8 +2501,8 @@ class NudgeAccessibilityService : AccessibilityService() {
     private fun applyCustomModePreset(mode: CustomMode) {
         when (mode.ringerMode) {
             "NORMAL" -> runCatching { audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL }
-            "VIBRATE" -> runCatching { audioManager.ringerMode = AudioManager.RINGER_MODE_VIBRATE }
-            "SILENT" -> runCatching { audioManager.ringerMode = AudioManager.RINGER_MODE_SILENT }
+            "VIBRATE" -> runCatching { applyRingerMode(AudioManager.RINGER_MODE_VIBRATE) }
+            "SILENT" -> runCatching { applyRingerMode(AudioManager.RINGER_MODE_SILENT) }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (notificationManager.isNotificationPolicyAccessGranted) {
@@ -3729,7 +3741,7 @@ class NudgeAccessibilityService : AccessibilityService() {
                                     else -> AudioManager.RINGER_MODE_NORMAL
                                 }
                                 runCatching {
-                                    audioManager.ringerMode = nextRinger
+                                    applyRingerMode(nextRinger)
                                 }
                                 ringerModeState.value = nextRinger
                                 val modeText = when (nextRinger) {
@@ -3890,7 +3902,7 @@ class NudgeAccessibilityService : AccessibilityService() {
                                         else -> AudioManager.RINGER_MODE_NORMAL
                                     }
                                     runCatching {
-                                        audioManager.ringerMode = nextRinger
+                                        applyRingerMode(nextRinger)
                                     }
                                     ringerModeState.value = nextRinger
                                     val modeText = when (nextRinger) {
@@ -4001,7 +4013,7 @@ class NudgeAccessibilityService : AccessibilityService() {
                                         else -> AudioManager.RINGER_MODE_NORMAL
                                     }
                                     runCatching {
-                                        audioManager.ringerMode = nextRinger
+                                        applyRingerMode(nextRinger)
                                     }
                                     ringerModeState.value = nextRinger
                                     val modeText = when (nextRinger) {
@@ -5547,7 +5559,7 @@ class NudgeAccessibilityService : AccessibilityService() {
                     enabledModes.first()
                 }
                 runCatching {
-                    audioManager.ringerMode = nextRinger
+                    applyRingerMode(nextRinger)
                 }
                 ringerModeState.value = nextRinger
                 dndState.value = (nextRinger != AudioManager.RINGER_MODE_NORMAL)
