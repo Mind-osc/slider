@@ -73,6 +73,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -291,6 +292,9 @@ fun NudgeMenuOverlay(
     val maxDistance = (halfSpan + 0.5f).coerceAtLeast(2.8f)
 
     val slideAnim = remember { Animatable(if (isVisible) 1f else 0f) }
+    // Slider fix: gesture handlers live in pointerInput and would keep the first (stale) callback
+    val latestOnActionClicked by rememberUpdatedState(onActionClicked)
+    val latestMenuItems by rememberUpdatedState(menuItems)
     var lastVolumeStep by remember { mutableStateOf(volumeStepTrigger) }
     LaunchedEffect(volumeStepTrigger) {
         val diff = volumeStepTrigger - lastVolumeStep
@@ -408,7 +412,7 @@ fun NudgeMenuOverlay(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) {
-                                onActionClicked(currentItem.action, currentItem.targetPackage)
+                                latestOnActionClicked(currentItem.action, currentItem.targetPackage)
                             }
                     )
                 }
@@ -460,8 +464,8 @@ fun NudgeMenuOverlay(
                                             val centerAxis = size.height / 2f
                                             val currentScroll = wheelScrollPosition.value
                                             val tappedVirtualIndex = (currentScroll + ((downPos.y - centerAxis) / iconSpacingPx)).roundToInt()
-                                            val actualIdx = Math.floorMod(tappedVirtualIndex, menuItems.size)
-                                            val tappedItem = menuItems[actualIdx]
+                                            val actualIdx = Math.floorMod(tappedVirtualIndex, latestMenuItems.size)
+                                            val tappedItem = latestMenuItems[actualIdx]
                                             launch {
                                                 wheelScrollPosition.animateTo(
                                                     targetValue = tappedVirtualIndex.toFloat(),
@@ -470,7 +474,7 @@ fun NudgeMenuOverlay(
                                                         stiffness = Spring.StiffnessLow
                                                     )
                                                 )
-                                                onActionClicked(tappedItem.action, tappedItem.targetPackage)
+                                                latestOnActionClicked(tappedItem.action, tappedItem.targetPackage)
                                             }
                                         } else {
                                             val targetIndex = wheelScrollPosition.value.roundToInt()
@@ -567,7 +571,7 @@ fun NudgeMenuOverlay(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) {
-                                onActionClicked(currentItem.action, currentItem.targetPackage)
+                                latestOnActionClicked(currentItem.action, currentItem.targetPackage)
                             }
                     )
                 }
@@ -590,7 +594,7 @@ fun NudgeMenuOverlay(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) {
-                                onActionClicked(currentItem.action, currentItem.targetPackage)
+                                latestOnActionClicked(currentItem.action, currentItem.targetPackage)
                             }
                     )
                 }
@@ -642,8 +646,8 @@ fun NudgeMenuOverlay(
                                             val centerAxis = size.width / 2f
                                             val currentScroll = wheelScrollPosition.value
                                             val tappedVirtualIndex = (currentScroll + ((downPos.x - centerAxis) / iconSpacingPx)).roundToInt()
-                                            val actualIdx = Math.floorMod(tappedVirtualIndex, menuItems.size)
-                                            val tappedItem = menuItems[actualIdx]
+                                            val actualIdx = Math.floorMod(tappedVirtualIndex, latestMenuItems.size)
+                                            val tappedItem = latestMenuItems[actualIdx]
                                             launch {
                                                 wheelScrollPosition.animateTo(
                                                     targetValue = tappedVirtualIndex.toFloat(),
@@ -652,7 +656,7 @@ fun NudgeMenuOverlay(
                                                         stiffness = Spring.StiffnessLow
                                                     )
                                                 )
-                                                onActionClicked(tappedItem.action, tappedItem.targetPackage)
+                                                latestOnActionClicked(tappedItem.action, tappedItem.targetPackage)
                                             }
                                         } else {
                                             val targetIndex = wheelScrollPosition.value.roundToInt()
@@ -749,7 +753,7 @@ fun NudgeMenuOverlay(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) {
-                                onActionClicked(currentItem.action, currentItem.targetPackage)
+                                latestOnActionClicked(currentItem.action, currentItem.targetPackage)
                             }
                     )
                 }

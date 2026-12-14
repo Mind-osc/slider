@@ -5313,7 +5313,8 @@ class NudgeAccessibilityService : AccessibilityService() {
                 val chars = cameraManager.getCameraCharacteristics(id)
                 chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
             } ?: cameraManager.cameraIdList.firstOrNull() ?: return
-            isTorchOn = !isTorchOn
+            // Slider: follow the real torch state (it may have been switched from Quick Settings)
+            isTorchOn = !torchActiveCameraIds.contains(cameraId)
             cameraManager.setTorchMode(cameraId, isTorchOn)
         }
     }
@@ -5373,7 +5374,8 @@ class NudgeAccessibilityService : AccessibilityService() {
                 volumeStepTrigger = nudgeMenuVolumeStep.collectAsState().value,
                 isVisible = isMenuShowing,
                 onActionClicked = { action, targetPkg ->
-                    if (!isMenuShowing || previewTarget == PreviewTarget.NUDGE_MENU || previewTarget == PreviewTarget.OPEN_APPS_MENU) return@NudgeMenuOverlay
+                    val livePreview = effectivePreviewTargetState.value
+                    if (!nudgeMenuActive.value || livePreview == PreviewTarget.NUDGE_MENU || livePreview == PreviewTarget.OPEN_APPS_MENU) return@NudgeMenuOverlay
                     dismissNudgeMenu()
                     executePersistentNudgeAction(action, activeEdge, targetPackage = targetPkg)
                 },
