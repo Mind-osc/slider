@@ -2464,10 +2464,8 @@ class NudgeAccessibilityService : AccessibilityService() {
             applyCustomModePreset(mode)
         }
 
-        // Slider: a mode with the Flashlight icon toggles the torch directly (no Routine needed)
-        if (mode.iconKey == "FlashlightOn") {
-            toggleFlashlight()
-        }
+        // Slider: some mode icons run a real action directly (no Routine needed)
+        runModeIconAction(mode.iconKey)
 
         val broadcastIntent = Intent("com.nudge.edge.MODE_CHANGED").apply {
             putExtra("mode", mode.keyword)
@@ -2500,6 +2498,36 @@ class NudgeAccessibilityService : AccessibilityService() {
                 delay(300L)
                 runCatching { notificationManager.cancel(ROUTINES_BRIDGE_NOTIF_ID) }
             }
+        }
+    }
+
+    /** Slider: icon of an Actions Panel mode -> direct action. */
+    private fun runModeIconAction(iconKey: String) {
+        fun open(intent: Intent) {
+            runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                .onFailure { Toast.makeText(this, "Slider: δεν βρέθηκε εφαρμογή", Toast.LENGTH_SHORT).show() }
+        }
+        fun app(category: String) = open(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, category))
+        when (iconKey) {
+            "FlashlightOn" -> toggleFlashlight()
+            "CameraAlt" -> executePersistentNudgeAction(PersistentNudgeAction.OPEN_CAMERA, ScreenEdge.RIGHT)
+            "Videocam" -> open(Intent(android.provider.MediaStore.INTENT_ACTION_VIDEO_CAMERA))
+            "ScreenRotation" -> executePersistentNudgeAction(PersistentNudgeAction.TOGGLE_AUTO_ROTATE, ScreenEdge.RIGHT)
+            "Lock" -> executePersistentNudgeAction(PersistentNudgeAction.LOCK_SCREEN, ScreenEdge.RIGHT)
+            "MusicNote" -> executePersistentNudgeAction(PersistentNudgeAction.MEDIA_PLAY_PAUSE, ScreenEdge.RIGHT)
+            "Mic" -> executePersistentNudgeAction(PersistentNudgeAction.VOICE_ASSISTANT, ScreenEdge.RIGHT)
+            "Calculate" -> app(Intent.CATEGORY_APP_CALCULATOR)
+            "CalendarToday" -> app(Intent.CATEGORY_APP_CALENDAR)
+            "PhotoLibrary" -> app(Intent.CATEGORY_APP_GALLERY)
+            "Timer", "AvTimer", "AccessAlarm" -> open(Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS))
+            "Wifi", "WifiOff" -> open(Intent(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS))
+            "Nfc" -> open(Intent(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Settings.Panel.ACTION_NFC else Settings.ACTION_NFC_SETTINGS))
+            "Bluetooth" -> open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            "LocationOn" -> open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            "WifiTethering" -> open(Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"))
+            "Cast" -> open(Intent(Settings.ACTION_CAST_SETTINGS))
+            "DarkMode", "LightMode" -> open(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+            "BatterySaver" -> open(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))
         }
     }
 
