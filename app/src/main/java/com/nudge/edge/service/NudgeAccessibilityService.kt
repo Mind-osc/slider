@@ -2464,6 +2464,11 @@ class NudgeAccessibilityService : AccessibilityService() {
             applyCustomModePreset(mode)
         }
 
+        // Slider: a mode with the Flashlight icon toggles the torch directly (no Routine needed)
+        if (mode.iconKey == "FlashlightOn") {
+            toggleFlashlight()
+        }
+
         val broadcastIntent = Intent("com.nudge.edge.MODE_CHANGED").apply {
             putExtra("mode", mode.keyword)
             putExtra("mode_id", mode.id)
@@ -5307,15 +5312,30 @@ class NudgeAccessibilityService : AccessibilityService() {
 
     private var isTorchOn = false
 
+    private var lastTorchToggleAt = 0L
+
     private fun toggleFlashlight() {
-        runCatching {
-            val cameraId = cameraManager.cameraIdList.firstOrNull { id ->
-                val chars = cameraManager.getCameraCharacteristics(id)
-                chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-            } ?: cameraManager.cameraIdList.firstOrNull() ?: return
-            // Slider: follow the real torch state (it may have been switched from Quick Settings)
+        // Slider: ignore a duplicate trigger from the same tap
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastTorchToggleAt < 700L) return
+        lastTorchToggleAt = now
+        try {
+            val ids = cameraManager.cameraIdList
+            val withFlash = ids.filter { id ->
+                cameraManager.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
+            val cameraId = withFlash.firstOrNull { id ->
+                cameraManager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+            } ?: withFlash.firstOrNull()
+            if (cameraId == null) {
+                Toast.makeText(this, "Slider: δεν βρέθηκε φακός", Toast.LENGTH_LONG).show()
+                return
+            }
+            // follow the real torch state (it may have been switched from Quick Settings)
             isTorchOn = !torchActiveCameraIds.contains(cameraId)
             cameraManager.setTorchMode(cameraId, isTorchOn)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Slider φακός: ${e.javaClass.simpleName}: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 

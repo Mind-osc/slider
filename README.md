@@ -18,3 +18,4 @@ https://github.com/Mind-osc/slider/releases/download/latest/Slider.apk
 - Package: `com.mindosc.slider` (εγκαθίσταται δίπλα στο Nudge)
 - Νέο εικονίδιο
 - Τα «Nudges» (κουμπάκια στην άκρη της οθόνης) λέγονται **Edge Tabs**
+- Στο Actions Panel, ένα mode με εικονίδιο **Flashlight** ανάβει/σβήνει τον φακό κατευθείαν
