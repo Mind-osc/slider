@@ -16,3 +16,5 @@ https://github.com/Mind-osc/slider/releases/download/latest/Slider.apk
 
 - Όνομα εφαρμογής: Slider
 - Package: `com.mindosc.slider` (εγκαθίσταται δίπλα στο Nudge)
+- Νέο εικονίδιο
+- Τα «Nudges» (κουμπάκια στην άκρη της οθόνης) λέγονται **Edge Tabs**

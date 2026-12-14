@@ -2453,12 +2453,12 @@ private fun PersistentNudgesCard(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                     Text(
-                        text = "Nudge",
+                        text = "Edge Tabs",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Persistent flat-top edge triggers. Swiping from a nudge runs a selected action.",
+                        text = "Persistent flat-top edge triggers. Swiping from a tab runs a selected action.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2476,7 +2476,7 @@ private fun PersistentNudgesCard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     SliderRow(
-                        title = "Nudge Width",
+                        title = "Tab Width",
                         valueLabel = "${settings.nudgeWidthDp.roundToInt()} dp",
                         value = settings.nudgeWidthDp,
                         valueRange = 4f..30f,
@@ -2486,7 +2486,7 @@ private fun PersistentNudgesCard(
                     )
 
                     SliderRow(
-                        title = "Nudge Height",
+                        title = "Tab Height",
                         valueLabel = "${settings.nudgeHeightDp.roundToInt()} dp",
                         value = settings.nudgeHeightDp,
                         valueRange = 40f..140f,
@@ -2502,12 +2502,12 @@ private fun PersistentNudgesCard(
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                text = "Nudge Glow",
+                                text = "Tab Glow",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Display luminous edge glow on all nudge handles",
+                                text = "Display luminous edge glow on all edge tabs",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -2555,7 +2555,7 @@ private fun PersistentNudgesCard(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Add Nudge (${settings.persistentNudges.size}/10)", fontWeight = FontWeight.SemiBold)
+                            Text("Add Tab (${settings.persistentNudges.size}/10)", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -2595,7 +2595,7 @@ private fun NudgeConfigItemCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = "Nudge ${index + 1}",
+                        text = "Tab ${index + 1}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -2612,7 +2612,7 @@ private fun NudgeConfigItemCard(
                         IconButton(onClick = onDelete) {
                             Icon(
                                 imageVector = Icons.Rounded.Delete,
-                                contentDescription = "Delete Nudge",
+                                contentDescription = "Delete Tab",
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -2675,7 +2675,7 @@ private fun NudgeConfigItemCard(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Show this nudge handle when device is rotated to landscape",
+                        text = "Show this tab when device is rotated to landscape",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

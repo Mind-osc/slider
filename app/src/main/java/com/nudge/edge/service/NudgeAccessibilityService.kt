@@ -2471,7 +2471,7 @@ class NudgeAccessibilityService : AccessibilityService() {
             val builder = NotificationCompat.Builder(this, ROUTINES_BRIDGE_CHANNEL_ID)
                 .setContentTitle("Slider Mode")
                 .setContentText(mode.keyword)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setVisibility(NotificationCompat.VISIBILITY_SECRET)
                 .setOngoing(false)

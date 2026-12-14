@@ -2451,7 +2451,7 @@ fun SystemTab(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Nudge",
+                                text = "Edge Tabs",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )

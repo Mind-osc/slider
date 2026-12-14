@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- slider track -->
+    <path
+        android:pathData="M54,27 A10,10 0 0 1 64,37 L64,71 A10,10 0 0 1 44,71 L44,37 A10,10 0 0 1 54,27 Z"
+        android:strokeWidth="3">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="54" android:startY="28" android:endX="54" android:endY="80"
+                android:startColor="#FFEBEBF2" android:endColor="#FF737380" />
+        </aapt:attr>
+    </path>
+    <!-- slider fill -->
+    <path android:pathData="M54,47 A5.5,5.5 0 0 1 59.5,52.5 L59.5,71 A5.5,5.5 0 0 1 48.5,71 L48.5,52.5 A5.5,5.5 0 0 1 54,47 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="54" android:startY="47" android:endX="54" android:endY="77"
+                android:startColor="#FFFFFFFF" android:endColor="#FFB3B3BF" />
+        </aapt:attr>
+    </path>
+    <!-- edge brackets -->
+    <path
+        android:pathData="M34,40 L30,44 L30,64 L34,68 M74,40 L78,44 L78,64 L74,68"
+        android:strokeWidth="2.5"
+        android:strokeColor="#FFBFBFCC"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
