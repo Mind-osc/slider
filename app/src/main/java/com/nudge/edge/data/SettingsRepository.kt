@@ -115,7 +115,7 @@ class SettingsRepository private constructor(context: Context) {
         val SIMULTANEOUS_PRESS_TIMEOUT_MS = longPreferencesKey("simultaneous_press_timeout_ms")
         val ENABLE_MODES_NOTIFICATION_BRIDGE = booleanPreferencesKey("enable_modes_notification_bridge")
         val ENABLE_MODES_BUILT_IN_PRESETS = booleanPreferencesKey("enable_modes_built_in_presets")
-        val MODES_TIMEOUT_MS = longPreferencesKey("modes_timeout_ms")
+        val MODES_TIMEOUT_MS = longPreferencesKey("modes_timeout_ms_v2")
         val MODES_PORTRAIT_EDGE = stringPreferencesKey("modes_portrait_edge")
         val MODES_PORTRAIT_OFFSET = floatPreferencesKey("modes_portrait_offset")
         val MODES_ENABLE_LANDSCAPE = booleanPreferencesKey("modes_enable_landscape")

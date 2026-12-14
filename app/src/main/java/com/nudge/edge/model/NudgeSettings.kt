@@ -343,7 +343,7 @@ data class NudgeSettings(
     val modesDoubleTapTimeoutMs: Long = 250L,
     val simultaneousPressTimeoutMs: Long = 120L,
     val enableModesNotificationBridge: Boolean = true,
-    val modesTimeoutMs: Long = 2000L,
+    val modesTimeoutMs: Long = 500L,
     val modesPortraitEdge: BezelEdge = BezelEdge.RIGHT,
     val modesPortraitOffsetPercent: Float = 0.50f,
     val modesEnableLandscape: Boolean = true,
@@ -482,7 +482,7 @@ data class NudgeSettings(
         const val MIN_DND_UNFOCUSED_OFFSET_DP = 14f
         const val MAX_DND_UNFOCUSED_OFFSET_DP = 90f
 
-        const val MIN_MODES_TIMEOUT_MS = 800L
+        const val MIN_MODES_TIMEOUT_MS = 300L
         const val MAX_MODES_TIMEOUT_MS = 5000L
         const val MODES_TIMEOUT_STEP_MS = 100L
         const val MIN_MODES_WIDTH_DP = 10f

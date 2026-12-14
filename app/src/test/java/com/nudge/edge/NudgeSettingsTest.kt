@@ -110,7 +110,7 @@ class NudgeSettingsTest {
         assertFalse(defaults.isShizukuWatchdogEnabled)
         assertTrue(defaults.enableModesNotificationBridge)
         assertFalse(defaults.enableModesBuiltInPresets)
-        assertEquals(2000L, defaults.modesTimeoutMs)
+        assertEquals(500L, defaults.modesTimeoutMs)
         assertEquals(com.nudge.edge.model.BezelEdge.RIGHT, defaults.modesPortraitEdge)
         assertEquals(0.50f, defaults.modesPortraitOffsetPercent, 0.001f)
         assertEquals(com.nudge.edge.model.BezelEdge.TOP, defaults.modesLandscapeEdge)
@@ -187,7 +187,7 @@ class NudgeSettingsTest {
         assertEquals(40f, NudgeSettings.clampDndHeight(20f), 0.001f)
         assertEquals(240f, NudgeSettings.clampDndHeight(300f), 0.001f)
 
-        assertEquals(800L, NudgeSettings.clampModesTimeoutMs(200L))
+        assertEquals(300L, NudgeSettings.clampModesTimeoutMs(200L))
         assertEquals(5000L, NudgeSettings.clampModesTimeoutMs(10000L))
         assertEquals(10f, NudgeSettings.clampModesWidth(5f), 0.001f)
         assertEquals(72f, NudgeSettings.clampModesWidth(90f), 0.001f)

@@ -1330,7 +1330,7 @@ private fun ActionsPanelCard(
                         title = "Actions Timeout",
                         valueLabel = "${settings.modesTimeoutMs} ms",
                         value = settings.modesTimeoutMs.toFloat(),
-                        valueRange = 800f..5000f,
+                        valueRange = 300f..5000f,
                         onValueChange = {
                             val v = it.roundToInt().toLong()
                             repository.setModesTimeoutMs(v)
@@ -1338,7 +1338,7 @@ private fun ActionsPanelCard(
                             repository.requestLivePreview(PreviewTarget.ACTIONS_PANEL, durationMs = 1500L)
                         },
                         onStepDown = {
-                            val v = (settings.modesTimeoutMs - 100L).coerceAtLeast(800L)
+                            val v = (settings.modesTimeoutMs - 100L).coerceAtLeast(300L)
                             repository.setModesTimeoutMs(v)
                             LivePreviewController.onSliderDrag(PreviewTarget.ACTIONS_PANEL)
                             LivePreviewController.onSliderRelease(800L)

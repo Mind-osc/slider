@@ -2396,9 +2396,9 @@ class NudgeAccessibilityService : AccessibilityService() {
         modesGoneJob?.cancel()
         val settings = effectiveSettingsState.value
         val modes = settings.customModes.ifEmpty { DEFAULT_CUSTOM_MODES }
-        val initialModeId = detectCurrentCustomMode(modes)
+        // Slider: always start on the first mode; it runs after a short pause unless you move
+        val initialModeId = modes.firstOrNull()?.id ?: detectCurrentCustomMode(modes)
         modesSelectedModeId.value = initialModeId
-        modesUserPicked = false
         modesActive.value = true
         modesView?.visibility = View.VISIBLE
         dismissOverlappingEdgePops()
@@ -2438,7 +2438,6 @@ class NudgeAccessibilityService : AccessibilityService() {
             (currentIdx + 1) % modes.size
         }
         modesSelectedModeId.value = modes[nextIdx].id
-        modesUserPicked = true
         actionsWheelStep.tryEmit(if (up) -1 else 1)
         val settings = effectiveSettingsState.value
         resetModesTimeout(settings.modesTimeoutMs)
@@ -2455,9 +2454,6 @@ class NudgeAccessibilityService : AccessibilityService() {
         }
     }
 
-    /** Slider: true once the user picks a mode while the panel is open */
-    private var modesUserPicked = false
-
     private fun lockInCurrentMode() {
         val settings = effectiveSettingsState.value
         val modes = settings.customModes.ifEmpty { DEFAULT_CUSTOM_MODES }
@@ -2471,13 +2467,10 @@ class NudgeAccessibilityService : AccessibilityService() {
             applyCustomModePreset(mode)
         }
 
-        // Slider: run the mode's shortcut (only if the user picked a mode in this session)
-        if (modesUserPicked) {
-            modesUserPicked = false
-            serviceScope.launch {
-                delay(250L)
-                runModeShortcut(mode)
-            }
+        // Slider: run the mode's shortcut once the panel closes
+        serviceScope.launch {
+            delay(250L)
+            runModeShortcut(mode)
         }
 
         val broadcastIntent = Intent("com.nudge.edge.MODE_CHANGED").apply {
@@ -4414,7 +4407,6 @@ class NudgeAccessibilityService : AccessibilityService() {
                 isVisible = visible,
                 onModeSelected = { mode ->
                     modesSelectedModeId.value = mode.id
-                    modesUserPicked = true
                     resetModesTimeout(latestSettings.modesTimeoutMs)
                 },
                 onPauseAutoHideTimer = { pauseActionsAutoHideTimer() },
